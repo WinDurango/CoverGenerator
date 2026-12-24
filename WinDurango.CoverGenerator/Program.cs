@@ -107,73 +107,72 @@ class Program
                 }
             }
             
+            SKPaint paint = new()
+            {
+                IsAntialias = true
+            };
+            
             SKImageFilter f = SKImageFilter.CreateBlur(Blur, Blur, SKShaderTileMode.Clamp);
             SKPaint blurPaint = new()
             {
                 IsAntialias = true,
                 ImageFilter = f,
             };
-
-            canvas.SaveLayer(blurPaint);
             
-            SKColor bg = new(0x1a, 0x1a, 0x1e);
-            canvas.Clear(bg);
-
-            SKPaint paint = new()
+            using (canvas.Layer(blurPaint))
             {
-                IsAntialias = true
-            };
+                SKColor bg = new(0x1a, 0x1a, 0x1e);
+                canvas.Clear(bg);
 
-            //THIS SHIT TOOK ME SO LONG TO WRITE
-            if (images.Count > 0)
-            {
-                SKRect? r = null;
-                
-                int totalPainted = 0;
-                int cRow = 0;
-                int cColumn = 0;
-                while (info.Rect.IntersectsWithInclusive(SKRectI.Truncate(r ?? SKRect.Empty)))
+                //THIS SHIT TOOK ME SO LONG TO WRITE
+                if (images.Count > 0)
                 {
-                    SKPoint cStart = new(-30, -30);
-                    SKPoint cEnd = new(0, 0);
-                    r = SKRect.FromPoints(cStart, cEnd);
-                    
-                    SKBitmap? bmp = null;
-                    while (info.Rect.Width > cStart.X)
-                    {
-                        while (info.Rect.Height > cStart.Y)
-                        {
-                            bmp = images[Random.Shared.Next(images.Count)];
-                            
-                            canvas.DrawBitmap(bmp, cStart, SKSamplingOptions.Default, paint);
-                            
-                            cStart.Y += bmp.Height + TileSpacing;
-                            cEnd.Y += cStart.Y     + bmp.Height;
-                            
-                            r = SKRect.FromPoints(cStart, cEnd);
-                            
-                            totalPainted = (totalPainted + 1) % images.Count;
-                            cColumn++;
-                        }
-                        
-                        cStart.Y = (cRow % 2 == 0) ? -120 : 0;
-                        cEnd.Y = 0;
-                        
-                        if (bmp != null)
-                        {
-                            cStart.X += bmp.Width + TileSpacing;
-                            cEnd.X += cStart.X    + bmp.Width;
-                        }
-                        
-                        r = SKRect.FromPoints(cStart, cEnd);
-                        cRow++;
-                    }
+                    SKRect? r = null;
 
-                    // break;
+                    int totalPainted = 0;
+                    int cRow = 0;
+                    int cColumn = 0;
+                    while (info.Rect.IntersectsWithInclusive(SKRectI.Truncate(r ?? SKRect.Empty)))
+                    {
+                        SKPoint cStart = new(-30, -30);
+                        SKPoint cEnd = new(0, 0);
+                        r = SKRect.FromPoints(cStart, cEnd);
+
+                        SKBitmap? bmp = null;
+                        while (info.Rect.Width > cStart.X)
+                        {
+                            while (info.Rect.Height > cStart.Y)
+                            {
+                                bmp = images[Random.Shared.Next(images.Count)];
+
+                                canvas.DrawBitmap(bmp, cStart, SKSamplingOptions.Default, paint);
+
+                                cStart.Y += bmp.Height + TileSpacing;
+                                cEnd.Y += cStart.Y     + bmp.Height;
+
+                                r = SKRect.FromPoints(cStart, cEnd);
+
+                                totalPainted = (totalPainted + 1) % images.Count;
+                                cColumn++;
+                            }
+
+                            cStart.Y = (cRow % 2 == 0) ? -120 : 0;
+                            cEnd.Y = 0;
+
+                            if (bmp != null)
+                            {
+                                cStart.X += bmp.Width + TileSpacing;
+                                cEnd.X += cStart.X    + bmp.Width;
+                            }
+
+                            r = SKRect.FromPoints(cStart, cEnd);
+                            cRow++;
+                        }
+
+                        // break;
+                    }
                 }
             }
-            
-            canvas.Restore();
 
             if (logo != null)
             {
@@ -215,5 +214,39 @@ static class SKRectExtensions
     extension(SKRect)
     {
         public static SKRect FromPoints(SKPoint p1, SKPoint p2) => new SKRect(p1.X, p1.Y, p2.X, p2.Y);
+    }
+}
+
+public readonly ref struct LayerScope : IDisposable
+{
+    private readonly SKCanvas _canvas;
+    private readonly SKPaint? _paint;
+
+    private readonly int _save;
+    
+    public LayerScope(SKCanvas canvas, SKPaint? paint)
+    {
+        _canvas = canvas;
+        _paint = paint;
+        
+        _save = _canvas.SaveLayer(paint);
+    }
+
+    public void Dispose()
+    {
+        _canvas.RestoreToCount(_save);
+    }
+}
+
+public static class SKCanvasExtensions
+{
+    extension(SKCanvas canvas)
+    {
+        /// <summary>
+        /// Saves the canvas state and restores it on disposal
+        /// </summary>
+        /// <param name="paint">Applied to the offscreen canvas</param>
+        /// <returns>The layer scope</returns>
+        public LayerScope Layer(SKPaint? paint) => new(canvas, paint);
     }
 }
