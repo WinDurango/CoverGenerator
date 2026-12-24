@@ -29,6 +29,9 @@ class Program
         
         [CliArgument(Description = "Tile spacing in px")]
         public int TileSpacing { get; set; } = 64;
+        
+        [CliArgument(Description = "Blur radius")]
+        public int Blur { get; set; } = 12;
 
         [CliOption(Description = "Optional resizing of the logo",
                    AllowMultipleArgumentsPerToken = true, Required = false)]
@@ -104,6 +107,15 @@ class Program
                 }
             }
             
+            SKImageFilter f = SKImageFilter.CreateBlur(Blur, Blur, SKShaderTileMode.Clamp);
+            SKPaint blurPaint = new()
+            {
+                IsAntialias = true,
+                ImageFilter = f,
+            };
+
+            canvas.SaveLayer(blurPaint);
+            
             SKColor bg = new(0x1a, 0x1a, 0x1e);
             canvas.Clear(bg);
 
@@ -161,18 +173,7 @@ class Program
                 }
             }
             
-            //TODO is there not a better way to apply a blur???
-            //It feels wasteful to have to copy the canvas.
-            SKImage pb = surface.Snapshot();
-            
-            SKImageFilter f = SKImageFilter.CreateBlur(10, 10, SKShaderTileMode.Clamp);
-            SKPaint blurPaint = new()
-            {
-                IsAntialias = true,
-                ImageFilter = f,
-            };
-            
-            canvas.DrawImage(pb, SKPoint.Empty, SKSamplingOptions.Default, blurPaint);
+            canvas.Restore();
 
             if (logo != null)
             {
