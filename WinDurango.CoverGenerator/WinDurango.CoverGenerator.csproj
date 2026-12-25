@@ -9,6 +9,8 @@
 
     <ItemGroup>
       <PackageReference Include="DotMake.CommandLine" />
+      <PackageReference Include="Magick.NET-Q16-AnyCPU" />
+      <PackageReference Include="Magick.NET.Core" />
       <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
       <PackageReference Include="Microsoft.Extensions.Logging" />
       <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
